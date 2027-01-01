@@ -4,7 +4,7 @@
   const { DEFAULT_CHIP_DEFS, PRESET_AVATARS, loadProfile, saveProfile, loadHistory, appendHistory } =
     window.POPStorage;
 
-  const CHIP_COLORS = DEFAULT_CHIP_DEFS.map((d) => d.color);
+  const CHIP_COLORS = DEFAULT_CHIP_DEFS.map((d) => d.color); // black, white, blue, green, red, purple
   const audio = new window.ChipAudio();
 
   const state = {
@@ -16,10 +16,11 @@
     roomExists: false,
     chipDefs: DEFAULT_CHIP_DEFS.map((d) => ({ ...d })),
     startingCounts: { black: 10, white: 10, blue: 2, green: 5, red: 1, purple: 1 },
-    players: [], // { id, name, avatar, chips: {color: count}, netFromHost: number }
-    transfers: [], // { fromId, toId, color, value }
-    localId: 'p_' + Math.random().toString(36).slice(2, 8),
-    selectedHistory: null
+    players: [],
+    transfers: [],
+    selectedTargetId: null,
+    dragColor: null,
+    localId: 'p_' + Math.random().toString(36).slice(2, 8)
   };
 
   const sync = new window.RoomSync(handleSyncMessage);
@@ -178,6 +179,7 @@
     CHIP_COLORS.forEach((c) => {
       const btn = createChipEl(c, c[0].toUpperCase());
       btn.style.cursor = 'pointer';
+      btn.setAttribute('aria-label', `${c} chip`);
       btn.addEventListener('click', () => {
         if (state.joinInput.length >= 6) return;
         state.joinInput.push(c);
@@ -201,7 +203,6 @@
     const key = state.joinInput.join('-');
     sync.connect(key);
     sync.send({ type: 'PING_ROOM' });
-    // Local check via stored host code for offline/same-device testing
     const activeHostKey = sessionStorage.getItem('pop_active_host_room');
     state.roomExists = activeHostKey === key;
     if (state.roomExists) {
@@ -215,7 +216,7 @@
     }
   }
 
-  /* Currency Editor (sorted smallest -> largest in Manager) */
+  /* Currency Editor */
   function sortedChipDefs() {
     return [...state.chipDefs].sort((a, b) => a.value - b.value);
   }
@@ -328,9 +329,14 @@
     const stage = $('semicircle-seats');
     stage.innerHTML = '';
     const others = state.players.filter((p) => p.id !== me.id);
+    if (!others.some((p) => p.id === state.selectedTargetId)) {
+      state.selectedTargetId = others[0] ? others[0].id : null;
+    }
+
     others.forEach((p) => {
       const seat = document.createElement('div');
       seat.className = 'seat-target';
+      if (p.id === state.selectedTargetId) seat.classList.add('drag-over');
       seat.dataset.playerId = p.id;
 
       const avatar = document.createElement('div');
@@ -341,6 +347,12 @@
       name.className = 'seat-name';
       name.textContent = p.name;
 
+      seat.addEventListener('click', () => {
+        state.selectedTargetId = p.id;
+        $('transfer-toast').textContent = `Selected ${p.name} — tap or drag a chip`;
+        renderManager();
+      });
+
       seat.addEventListener('dragover', (e) => {
         e.preventDefault();
         seat.classList.add('drag-over');
@@ -349,8 +361,8 @@
       seat.addEventListener('drop', (e) => {
         e.preventDefault();
         seat.classList.remove('drag-over');
-        const color = e.dataTransfer.getData('text/plain');
-        transferChip(me.id, p.id, color);
+        const color = e.dataTransfer.getData('text/plain') || state.dragColor;
+        if (color) transferChip(me.id, p.id, color);
       });
 
       seat.append(avatar, name);
@@ -373,11 +385,11 @@
         chip.style.setProperty('--i', i);
         chip.draggable = true;
         chip.addEventListener('dragstart', (e) => {
+          state.dragColor = def.color;
           e.dataTransfer.setData('text/plain', def.color);
         });
-        // Tap fallback for touch/quick testing: pass to first other player
         chip.addEventListener('click', () => {
-          if (others[0]) transferChip(me.id, others[0].id, def.color);
+          if (state.selectedTargetId) transferChip(me.id, state.selectedTargetId, def.color);
         });
         stack.appendChild(chip);
       }
@@ -464,7 +476,6 @@
     });
   }
 
-  /* Wire Events */
   function bindEvents() {
     $('brand-home').addEventListener('click', () => showScreen('screen-home'));
     $('btn-play').addEventListener('click', () => showScreen('screen-connect'));
@@ -519,7 +530,6 @@
     });
 
     $('btn-host-to-currency').addEventListener('click', () => {
-      // Seed demo tablemate if hosting solo so drag/transfer can be tested immediately
       if (state.players.length === 1) {
         const chips = {};
         CHIP_COLORS.forEach((c) => { chips[c] = state.startingCounts[c] || 0; });
@@ -593,6 +603,9 @@
   }
 
   initCustomisePresets();
+  bindEvents();
+  showScreen('screen-home');
+})();
   bindEvents();
   showScreen('screen-home');
 })();
