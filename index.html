@@ -1,0 +1,181 @@
+---
+
+### `index.html`
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pot of Pairs</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div id="app" class="felt-shell">
+    <!-- Persistent Brand Header -->
+    <header class="top-bar">
+      <button id="brand-home" class="brand-mark" type="button" aria-label="Home">
+        <span class="brand-stack">POT</span>
+        <span class="brand-sub">OF</span>
+        <span class="brand-stack">PAIRS</span>
+      </button>
+      <div id="room-badge" class="room-badge hidden"></div>
+      <button id="btn-settings-open" class="icon-btn hidden" type="button" aria-label="Settings">⚙</button>
+    </header>
+
+    <!-- 1. Home Screen -->
+    <section id="screen-home" class="screen active">
+      <div class="hero-card">
+        <div class="hero-cards" aria-hidden="true">
+          <div class="playing-card left"><span>🂡</span></div>
+          <div class="playing-card right"><span>🃑</span></div>
+        </div>
+        <h1 class="hero-title">POT<br /><span>OF</span><br />PAIRS</h1>
+        <p class="game-pills">21 Cards · Big 2 · Lami Mahjong · Poker · In Between · Ngau</p>
+        <div class="stack-actions">
+          <button id="btn-play" class="btn-felt primary" type="button">Play</button>
+          <button id="btn-customise" class="btn-felt" type="button">Customise</button>
+          <button id="btn-history" class="btn-felt" type="button">History</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Customise Screen -->
+    <section id="screen-customise" class="screen">
+      <h2 class="screen-heading">CUSTOMISE</h2>
+      <div class="avatar-picker">
+        <img id="custom-avatar-preview" class="avatar-lg" alt="Profile picture" />
+        <label class="btn-felt small" for="custom-photo-input">Choose Photo</label>
+        <input id="custom-photo-input" type="file" accept="image/*" class="hidden" />
+        <div id="preset-avatars" class="preset-row"></div>
+      </div>
+      <label class="field-label" for="custom-name-input">Enter username</label>
+      <input id="custom-name-input" class="felt-input" type="text" maxlength="24" placeholder="Enter username" />
+      <div class="row-actions">
+        <button id="btn-custom-back" class="btn-felt" type="button">Back</button>
+        <button id="btn-custom-save" class="btn-felt primary" type="button">Save</button>
+      </div>
+    </section>
+
+    <!-- 3. LAN Connection Screen -->
+    <section id="screen-connect" class="screen">
+      <h2 class="screen-heading">CONNECT</h2>
+      <div class="stack-actions">
+        <button id="btn-host-session" class="btn-felt primary" type="button">Host session</button>
+        <button id="btn-join-session" class="btn-felt" type="button">Join session</button>
+        <button id="btn-connect-back" class="btn-felt" type="button">Back</button>
+      </div>
+    </section>
+
+    <!-- 4. Host Session Screen -->
+    <section id="screen-host" class="screen">
+      <h2 class="screen-heading">HOST SESSION</h2>
+      <p id="host-joined-count" class="muted-label">0 JOINED</p>
+      <div id="host-code-chips" class="chip-code-row" aria-label="Session code chips"></div>
+      <ul id="host-player-list" class="player-list"></ul>
+      <div class="row-actions">
+        <button id="btn-host-regen" class="btn-felt" type="button">New Code</button>
+        <button id="btn-host-to-currency" class="btn-felt primary" type="button">Play</button>
+      </div>
+    </section>
+
+    <!-- 5. Join Session Screen -->
+    <section id="screen-join" class="screen">
+      <h2 class="screen-heading">JOIN SESSION</h2>
+      <div id="join-code-slots" class="chip-code-row"></div>
+      <p id="join-room-status" class="room-status">Enter 6 chips to check room</p>
+      <div id="join-chip-keypad" class="keypad-grid"></div>
+      <div class="row-actions">
+        <button id="btn-join-backspace" class="btn-felt" type="button">Clear Last</button>
+        <button id="btn-join-submit" class="btn-felt primary" type="button" disabled>Join</button>
+      </div>
+    </section>
+
+    <!-- 6. Input Currency Screen -->
+    <section id="screen-currency" class="screen">
+      <h2 class="screen-heading">CURRENCY</h2>
+      <p class="muted-label">Host can edit chip values &amp; starting counts (live sync)</p>
+      <div id="currency-editor-list" class="currency-grid"></div>
+      <div class="row-actions">
+        <button id="btn-currency-back" class="btn-felt" type="button">Back</button>
+        <button id="btn-currency-next" class="btn-felt primary" type="button">Arrange Players</button>
+      </div>
+    </section>
+
+    <!-- 7. Arrange Players Screen -->
+    <section id="screen-arrange" class="screen">
+      <h2 class="screen-heading">PLAYERS</h2>
+      <p class="muted-label">Order seats clockwise around the table</p>
+      <ul id="arrange-list" class="arrange-list"></ul>
+      <div class="row-actions">
+        <button id="btn-arrange-back" class="btn-felt" type="button">Back</button>
+        <button id="btn-start-manager" class="btn-felt primary" type="button">Start Session</button>
+      </div>
+    </section>
+
+    <!-- 8. Currency Manager Screen -->
+    <section id="screen-manager" class="screen">
+      <div id="semicircle-seats" class="semicircle-stage"></div>
+      <div id="transfer-toast" class="transfer-toast">Drag a chip onto a player to pass</div>
+      <div class="manager-bottom">
+        <div class="balance-box">
+          <span class="balance-label">TOTAL LEFT</span>
+          <strong id="my-total-value">RM 0.00</strong>
+        </div>
+        <div id="manager-chip-rack" class="chip-rack"></div>
+      </div>
+    </section>
+
+    <!-- 9. Settings Screen & Confirm Modal -->
+    <section id="screen-settings" class="screen">
+      <h2 class="screen-heading">SETTINGS</h2>
+      <div class="toggle-card">
+        <label class="toggle-row">
+          <span>Sound FX</span>
+          <input id="toggle-sfx" type="checkbox" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Music</span>
+          <input id="toggle-music" type="checkbox" />
+        </label>
+      </div>
+      <div class="stack-actions">
+        <button id="btn-settings-back" class="btn-felt" type="button">Back to Table</button>
+        <button id="btn-end-session" class="btn-felt danger" type="button">End Session</button>
+      </div>
+    </section>
+
+    <div id="end-modal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <h3>End Session?</h3>
+        <p>Calculate final balances and save to History.</p>
+        <div class="row-actions">
+          <button id="btn-end-no" class="btn-felt" type="button">No</button>
+          <button id="btn-end-yes" class="btn-felt primary" type="button">Yes</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 10. Summary Screen -->
+    <section id="screen-summary" class="screen">
+      <h2 class="screen-heading">SUMMARY</h2>
+      <div id="summary-grid" class="summary-grid"></div>
+      <button id="btn-summary-done" class="btn-felt primary" type="button">Done</button>
+    </section>
+
+    <!-- 11. History Screen & Detail View -->
+    <section id="screen-history" class="screen">
+      <h2 class="screen-heading">HISTORY</h2>
+      <ul id="history-list" class="history-list"></ul>
+      <div id="history-detail" class="history-detail hidden"></div>
+      <button id="btn-history-back" class="btn-felt" type="button">Back</button>
+    </section>
+  </div>
+
+  <script src="./js/audio.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/sync.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
